@@ -48,6 +48,10 @@ docker pull ghcr.io/nistroai/ctl:latest
 docker run --rm ghcr.io/nistroai/ctl:latest --help
 ```
 
+The production image uses a shell-free distroless runtime and runs as the
+non-root numeric user `65532:65532`. Its writable home is `/home/nistro`; mount
+that path when login sessions must persist across container runs.
+
 Use an immutable release version in production automation:
 
 ```bash

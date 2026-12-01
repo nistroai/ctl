@@ -4,6 +4,12 @@ FROM --platform=$BUILDPLATFORM golang:1.27.3-alpine AS builder
 
 RUN apk add --no-cache git
 
+# The distroless runtime executes as UID/GID 65532. Prepare a writable home in
+# the build stage because the final image has no shell or package-management
+# tools with which to create it.
+RUN mkdir -p /runtime/home/nistro && \
+    chown 65532:65532 /runtime/home/nistro
+
 WORKDIR /src
 
 ARG TARGETOS
@@ -34,15 +40,14 @@ RUN --mount=type=bind,source=.,target=/src,rw \
         -X nistro-ctl/internal/buildinfo.Date=${BUILD_DATE}" \
       -o /out/nistro .
 
-FROM alpine:latest AS app
+FROM gcr.io/distroless/static-debian13 AS app
 
-RUN apk --no-cache upgrade && \
-    apk add --no-cache ca-certificates && \
-    addgroup -S nistro && \
-    adduser -S -G nistro nistro
+COPY --from=builder --chown=65532:65532 /runtime/home/nistro /home/nistro
+COPY --from=builder --chown=65532:65532 /out/nistro /usr/local/bin/nistro
 
-COPY --from=builder /out/nistro /usr/local/bin/nistro
+ENV HOME=/home/nistro \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 
-USER nistro
+USER 65532:65532
 WORKDIR /home/nistro
 ENTRYPOINT ["/usr/local/bin/nistro"]
