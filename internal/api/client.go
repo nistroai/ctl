@@ -202,21 +202,6 @@ type PostgresCreateResponse struct {
 	Omnistrate     map[string]any                 `json:"omnistrate,omitempty"`
 }
 
-type CloudAccountRequest struct {
-	CloudProvider       string `json:"cloud_provider"`
-	CloudProviderID     string `json:"cloud_provider_id,omitempty"`
-	Name                string `json:"name,omitempty"`
-	Description         string `json:"description,omitempty"`
-	AWSAccountID        string `json:"aws_account_id,omitempty"`
-	AWSBootstrapRoleARN string `json:"aws_bootstrap_role_arn,omitempty"`
-	GCPProjectID        string `json:"gcp_project_id,omitempty"`
-	GCPProjectNumber    string `json:"gcp_project_number,omitempty"`
-	GCPServiceAccount   string `json:"gcp_service_account_email,omitempty"`
-	AzureSubscriptionID string `json:"azure_subscription_id,omitempty"`
-	AzureTenantID       string `json:"azure_tenant_id,omitempty"`
-	NebiusTenantID      string `json:"nebius_tenant_id,omitempty"`
-}
-
 type UsageSummary struct {
 	CustomerID        string    `json:"customer_id"`
 	ExternalPayerID   string    `json:"external_payer_id"`
@@ -422,24 +407,6 @@ func (c *Client) BillingDetails(ctx context.Context, returnURL string) (map[stri
 	}
 	var out map[string]any
 	err := c.doJSON(ctx, http.MethodGet, path, nil, &out)
-	return out, err
-}
-
-func (c *Client) CloudAccounts(ctx context.Context, cloud string) (map[string]any, error) {
-	path := "/v1/cloud-accounts"
-	if strings.TrimSpace(cloud) != "" {
-		query := url.Values{}
-		query.Set("cloud", strings.TrimSpace(cloud))
-		path += "?" + query.Encode()
-	}
-	var out map[string]any
-	err := c.doJSON(ctx, http.MethodGet, path, nil, &out)
-	return out, err
-}
-
-func (c *Client) CreateCloudAccount(ctx context.Context, req CloudAccountRequest) (map[string]any, error) {
-	var out map[string]any
-	err := c.doJSON(ctx, http.MethodPost, "/v1/cloud-accounts", req, &out)
 	return out, err
 }
 
