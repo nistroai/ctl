@@ -106,8 +106,23 @@ fi
 [ "$ACTUAL" = "$EXPECTED" ] || { echo "checksum verification failed for ${ASSET}" >&2; exit 1; }
 
 if [ "$OS" = windows ]; then
-	command -v unzip >/dev/null 2>&1 || { echo "unzip is required" >&2; exit 1; }
-	unzip -q "${TEMP_DIR}/${ASSET}" -d "$TEMP_DIR"
+	if command -v unzip >/dev/null 2>&1; then
+		unzip -q "${TEMP_DIR}/${ASSET}" -d "$TEMP_DIR"
+	elif command -v powershell.exe >/dev/null 2>&1; then
+		ARCHIVE_PATH="${TEMP_DIR}/${ASSET}"
+		EXTRACT_PATH=$TEMP_DIR
+		if command -v cygpath >/dev/null 2>&1; then
+			ARCHIVE_PATH=$(cygpath -w "$ARCHIVE_PATH")
+			EXTRACT_PATH=$(cygpath -w "$EXTRACT_PATH")
+		fi
+		NISTRO_INSTALL_ARCHIVE=$ARCHIVE_PATH \
+			NISTRO_INSTALL_DESTINATION=$EXTRACT_PATH \
+			powershell.exe -NoLogo -NoProfile -NonInteractive -Command \
+			'Expand-Archive -LiteralPath $env:NISTRO_INSTALL_ARCHIVE -DestinationPath $env:NISTRO_INSTALL_DESTINATION -Force'
+	else
+		echo "unzip or Windows PowerShell is required" >&2
+		exit 1
+	fi
 else
 	tar -xzf "${TEMP_DIR}/${ASSET}" -C "$TEMP_DIR"
 fi
